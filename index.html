@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>스마트 순찰 칩 태그 체크리스트</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-done: #064e3b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "맑은 고딕", sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px 14px 90px; line-height: 1.45; }
+    .container { max-width: 600px; margin: 0 auto; }
+
+    /* 상단 헤더 */
+    .header { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .title { font-size: 1.15rem; font-weight: 800; color: #fff; }
+    .clock { font-size: 0.9rem; color: #93c5fd; font-weight: 600; margin-top: 4px; }
+    .shift-group { display: flex; gap: 6px; }
+    .shift-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: #0f172a; color: var(--muted); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+    .shift-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* 진행률 바 */
+    .progress-wrap { margin-top: 14px; }
+    .progress-text { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+    .progress-bar { width: 100%; height: 12px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #10b981); transition: width 0.3s ease; }
+
+    /* NFC 제어판 */
+    .nfc-panel { background: #172554; border: 1px solid #1d4ed8; border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+    .nfc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn { padding: 12px 10px; border: none; border-radius: 12px; font-size: 0.92rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-nfc { background: var(--primary); color: #fff; }
+    .btn-nfc.scanning { background: var(--success); animation: pulse 1.5s infinite; }
+    .btn-pair { background: #334155; color: #fff; }
+    .btn-pair.active { background: var(--warning); color: #0f172a; }
+    .nfc-status { margin-top: 10px; font-size: 0.84rem; color: #dbeafe; background: rgba(15, 23, 42, 0.55); padding: 8px 10px; border-radius: 10px; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.78; } 100% { opacity: 1; } }
+
+    /* 탭 메뉴 */
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+    .tab-btn { padding: 9px 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: #e2e8f0; color: #0f172a; border-color: #e2e8f0; }
+
+    /* 순찰 구역 카드 */
+    .point-list { display: flex; flex-direction: column; gap: 10px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; transition: all 0.2s; }
+    .card.done { background: var(--card-done); border-color: var(--success); }
+    .card.issue { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+    .card.selecting { border: 2px dashed var(--warning); background: #422006; }
+
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .badge-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+    .code-badge { background: #0f172a; color: #93c5fd; font-size: 0.76rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+    .chip-badge { font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #334155; color: #cbd5e1; }
+    .chip-badge.linked { background: #1e40af; color: #dbeafe; }
+
+    .point-name-wrap { display: flex; align-items: center; gap: 6px; }
+    .point-name { font-size: 1.02rem; font-weight: 800; color: #fff; }
+    .edit-btn { background: none; border: none; color: var(--muted); font-size: 0.9rem; cursor: pointer; padding: 2px 4px; }
+    .time-label { font-size: 0.82rem; color: #a7f3d0; font-weight: 700; margin-top: 4px; }
+    .time-label.pending { color: var(--muted); font-weight: 500; }
+
+    .check-btn { min-width: 78px; padding: 10px 12px; border-radius: 10px; border: none; font-size: 0.9rem; font-weight: 800; cursor: pointer; background: #334155; color: #fff; }
+    .card.done .check-btn { background: var(--success); color: #052e16; }
+
+    .card-bottom { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 6px; align-items: center; }
+    .status-select { background: #0f172a; color: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 0.82rem; font-weight: 700; }
+    .note-input { flex: 1; background: #0f172a; color: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.84rem; }
+
+    /* 하단 저장 및 관리 패널 */
+    .footer-panel { margin-top: 18px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-csv { background: #059669; color: #fff; }
+    .btn-sheet { background: #2563eb; color: #fff; }
+    .btn-reset { background: #475569; color: #f8fafc; font-size: 0.86rem; padding: 10px; }
+    .webhook-box { display: flex; gap: 6px; }
+    .webhook-input { flex: 1; background: #0f172a; color: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 0.8rem; }
+    .btn-small { padding: 8px 12px; border-radius: 10px; border: none; background: #334155; color: #fff; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .helper-text { font-size: 0.78rem; color: var(--muted); }
+
+    /* 알림 토스트 */
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #10b981; color: #052e16; font-weight: 800; padding: 12px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); display: none; z-index: 999; white-space: nowrap; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 상단 현황판 -->
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <div class="title">🛡️ 스마트 순찰 칩 태그 체크리스트</div>
+          <div class="clock" id="clock">시각 불러오는 중...</div>
+        </div>
+        <div class="shift-group">
+          <button class="shift-btn active" id="shiftDay" onclick="setShift('주간')">주간</button>
+          <button class="shift-btn" id="shiftNight" onclick="setShift('야간')">야간</button>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-text">
+          <span>순찰 진행률</span>
+          <span id="progressCount">0 / 27 완료 (0%)</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NFC 제어판 -->
+    <div class="nfc-panel">
+      <div class="nfc-btns">
+        <button class="btn btn-nfc" id="btnStartNfc" onclick="startNfcScan()">📡 NFC 스캔 켜기</button>
+        <button class="btn btn-pair" id="btnPairMode" onclick="togglePairMode()">🔧 칩 등록 모드</button>
+      </div>
+      <div class="nfc-status" id="nfcStatus">
+        대기 중: 안드로이드 크롬에서 [NFC 스캔 켜기]를 누르거나, 아래 구역 버튼을 직접 터치해 체크하세요.
+      </div>
+    </div>
+
+    <!-- 구역 필터 탭 -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="setTab('all', this)">전체 (27)</button>
+      <button class="tab-btn" onclick="setTab('ground', this)">지상 (15)</button>
+      <button class="tab-btn" onclick="setTab('basement', this)">지하 (12)</button>
+      <button class="tab-btn" onclick="setTab('pending', this)">미완료</button>
+    </div>
+
+    <!-- 순찰 구역 목록 -->
+    <div class="point-list" id="pointList"></div>
+
+    <!-- 저장 및 백업 관리 -->
+    <div class="footer-panel">
+      <div class="action-row">
+        <button class="btn btn-csv" onclick="downloadCsv()">📥 휴대폰 CSV 저장</button>
+        <button class="btn btn-sheet" onclick="sendToGoogleSheet()">☁️ 시트·드라이브 저장</button>
+      </div>
+      <div class="webhook-box">
+        <input type="url" class="webhook-input" id="webhookUrl" placeholder="구글 앱스 스크립트 웹 앱 URL (https://script.google.com/...)" />
+        <button class="btn-small" onclick="saveWebhook()">저장</button>
+      </div>
+      <div class="helper-text">
+        ※ [시트·드라이브 저장]을 누르면 구글 시트에 누적 기록되고, 구글 드라이브 '스마트순찰기록' 폴더에 CSV 파일이 자동 백업됩니다.
+      </div>
+      <button class="btn btn-reset" onclick="resetPatrol()">🔄 이번 순찰 완료 초기화 (새 순찰 시작)</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'smart_patrol_points_v1';
+    const SHIFT_KEY = 'smart_patrol_shift_v1';
+    const WEBHOOK_KEY = 'smart_patrol_webhook_v1';
+
+    // 기본 27개 순찰 구역 (지상 15곳 + 지하 12곳)
+    function createDefaultPoints() {
+      const list = [];
+      for (let i = 1; i <= 15; i++) {
+        const code = 'G' + String(i).padStart(2, '0');
+        list.push({ id: code, zone: 'ground', name: `지상 순찰 구역 ${i}`, nfcUid: '', checked: false, time: '', status: '정상', note: '' });
+      }
+      for (let i = 1; i <= 12; i++) {
+        const code = 'B' + String(i).padStart(2, '0');
+        list.push({ id: code, zone: 'basement', name: `지하 순찰 구역 ${i}`, nfcUid: '', checked: false, time: '', status: '정상', note: '' });
+      }
+      return list;
+    }
+
+    let points = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || createDefaultPoints();
+    let currentShift = localStorage.getItem(SHIFT_KEY) || '주간';
+    let currentTab = 'all';
+    let isScanning = false;
+    let isPairMode = false;
+    let pairTargetId = null;
+
+    // 한국 기준 오늘 날짜 (야간 근무 새벽 시간 날짜 밀림 방지)
+    function getLocalDateStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    // 시계 업데이트
+    function updateClock() {
+      const now = new Date();
+      const str = now.toLocaleString('ko-KR', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      });
+      document.getElementById('clock').textContent = str;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // 저장
+    function savePoints() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(points));
+      render();
+    }
+
+    // 알림음 및 진동
+    function playBeep() {
+      try {
+        if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.14);
+      } catch (e) {}
+    }
+
+    // 토스트 알림
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.background = isError ? '#ef4444' : '#10b981';
+      el.style.color = isError ? '#fff' : '#052e16';
+      el.style.display = 'block';
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    // 근무 조 선택
+    function setShift(shift) {
+      currentShift = shift;
+      localStorage.setItem(SHIFT_KEY, shift);
+      document.getElementById('shiftDay').classList.toggle('active', shift === '주간');
+      document.getElementById('shiftNight').classList.toggle('active', shift === '야간');
+    }
+
+    // 탭 전환
+    function setTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    // 현재 시각 문자열
+    function getNowTime() {
+      const d = new Date();
+      return d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    }
+
+    // 수동 체크 또는 칩 등록 대상 선택
+    function handleCheckClick(id) {
+      if (isPairMode) {
+        pairTargetId = id;
+        const target = points.find(p => p.id === id);
+        document.getElementById('nfcStatus').textContent = `🔧 [${target.name}] 선택됨! 이제 NFC 칩을 스마트폰 뒷면에 대주세요.`;
+        render();
+        return;
+      }
+      const p = points.find(x => x.id === id);
+      if (!p) return;
+      p.checked = !p.checked;
+      p.time = p.checked ? getNowTime() : '';
+      if (p.checked) {
+        playBeep();
+        showToast(`✅ ${p.name} 순찰 완료 (${p.time})`);
+      }
+      savePoints();
+    }
+
+    // 구역 이름 수정
+    function editPointName(id) {
+      const p = points.find(x => x.id === id);
+      if (!p) return;
+      const next = prompt(`구역 이름을 입력해 주세요 (코드: ${p.id})`, p.name);
+      if (next && next.trim()) {
+        p.name = next.trim();
+        savePoints();
+        showToast('구역 이름이 변경되었습니다.');
+      }
+    }
+
+    // 상태·메모 변경
+    function updateStatus(id, val) {
+      const p = points.find(x => x.id === id);
+      if (p) { p.status = val; savePoints(); }
+    }
+    function updateNote(id, val) {
+      const p = points.find(x => x.id === id);
+      if (p) { p.note = val; localStorage.setItem(STORAGE_KEY, JSON.stringify(points)); }
+    }
+
+    // 칩 등록 모드 전환
+    function togglePairMode() {
+      isPairMode = !isPairMode;
+      pairTargetId = null;
+      const btn = document.getElementById('btnPairMode');
+      btn.classList.toggle('active', isPairMode);
+      btn.textContent = isPairMode ? '✅ 등록 모드 끄기' : '🔧 칩 등록 모드';
+      document.getElementById('nfcStatus').textContent = isPairMode
+        ? '🔧 칩 등록 모드 ON: 아래에서 구역을 먼저 누른 뒤, [NFC 스캔 켜기] 상태에서 칩을 대면 자동 연결됩니다.'
+        : '일반 순찰 모드로 돌아왔습니다.';
+      render();
+    }
+
+    // Web NFC 스캔 시작
+    async function startNfcScan() {
+      if (!('NDEFReader' in window)) {
+        document.getElementById('nfcStatus').textContent = '⚠️ 현재 브라우저에서는 직접 NFC 스캔이 지원되지 않습니다. 안드로이드 크롬(Chrome)에서 열어주시거나, 수동 버튼·링크 태그(?tag=G01)를 사용해 주세요.';
+        showToast('안드로이드 크롬에서 NFC를 지원합니다.', true);
+        return;
+      }
+      if (isScanning) {
+        showToast('이미 NFC 스캔이 켜져 있습니다.');
+        return;
+      }
+      try {
+        const ndef = new NDEFReader();
+        await ndef.scan();
+        isScanning = true;
+        const btn = document.getElementById('btnStartNfc');
+        btn.classList.add('scanning');
+        btn.textContent = '🟢 NFC 스캔 작동 중';
+        document.getElementById('nfcStatus').textContent = '📡 NFC 스캔 작동 중! 스마트폰 뒷면을 순찰 칩 태그에 가까이 대주세요.';
+
+        ndef.onreading = (event) => {
+          const serial = (event.serialNumber || '').toUpperCase();
+          let textCode = '';
+          try {
+            const decoder = new TextDecoder();
+            for (const record of event.message.records) {
+              const txt = decoder.decode(record.data);
+              const match = txt.match(/(G\d{2}|B\d{2})/i);
+              if (match) textCode = match[1].toUpperCase();
+            }
+          } catch (e) {}
+
+          // 1) 칩 등록 모드일 때
+          if (isPairMode) {
+            if (!pairTargetId) {
+              showToast('먼저 아래에서 등록할 구역을 선택해 주세요.', true);
+              return;
+            }
+            if (!serial) {
+              showToast('칩 고유번호를 읽지 못했습니다. 다시 대주세요.', true);
+              return;
+            }
+            points.forEach(p => { if (p.nfcUid === serial) p.nfcUid = ''; });
+            const target = points.find(p => p.id === pairTargetId);
+            target.nfcUid = serial;
+            playBeep();
+            savePoints();
+            document.getElementById('nfcStatus').textContent = `✅ [${target.name}]에 칩(${serial})이 등록되었습니다! 다음 구역을 선택하거나 등록 모드를 꺼주세요.`;
+            showToast(`🔗 ${target.name} 칩 등록 완료!`);
+            pairTargetId = null;
+            return;
+          }
+
+          // 2) 일반 순찰 모드일 때
+          const matched = points.find(p => (serial && p.nfcUid === serial) || (textCode && p.id === textCode));
+          if (matched) {
+            matched.checked = true;
+            matched.time = getNowTime();
+            playBeep();
+            savePoints();
+            document.getElementById('nfcStatus').textContent = `✅ 칩 인식 성공: [${matched.name}] (${matched.time})`;
+            showToast(`✅ ${matched.name} 칩 태그 완료!`);
+            const cardEl = document.getElementById('card-' + matched.id);
+            if (cardEl) cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            document.getElementById('nfcStatus').textContent = `❓ 미등록 칩(${serial || '알 수 없음'})입니다. [칩 등록 모드]에서 구역과 연결해 주세요.`;
+            showToast('미등록 칩입니다. 먼저 등록해 주세요.', true);
+          }
+        };
+      } catch (err) {
+        document.getElementById('nfcStatus').textContent = '⚠️ NFC 권한이 거부되었거나 휴대폰 NFC 기능이 꺼져 있습니다. 상단바에서 NFC를 켜고 다시 눌러주세요.';
+        showToast('휴대폰 NFC 설정을 확인해 주세요.', true);
+      }
+    }
+
+    // URL 링크 태그 자동 체크 (?tag=G01)
+    function checkUrlTagParam() {
+      const params = new URLSearchParams(window.location.search);
+      const tag = (params.get('tag') || '').toUpperCase();
+      if (!tag) return;
+      const matched = points.find(p => p.id === tag);
+      if (matched) {
+        matched.checked = true;
+        matched.time = getNowTime();
+        playBeep();
+        savePoints();
+        showToast(`✅ 링크 태그 자동 체크: ${matched.name}`);
+        history.replaceState(null, '', window.location.pathname);
+      }
+    }
+
+    // 휴대폰 CSV 다운로드 (엑셀 한글 깨짐 방지 BOM 포함)
+    function downloadCsv() {
+      const today = getLocalDateStr();
+      let csv = '\uFEFF날짜,근무조,구역코드,구역명,순찰여부,완료시각,점검상태,특이사항\n';
+      points.forEach(p => {
+        const safeNote = (p.note || '').replace(/"/g, '""');
+        csv += `${today},${currentShift},${p.id},"${p.name}",${p.checked ? '완료' : '미완료'},${p.time || '-'},${p.status},"${safeNote}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `순찰기록_${today}_${currentShift}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('📥 휴대폰에 CSV 파일이 저장되었습니다!');
+    }
+
+    // 구글 시트·드라이브 연동 URL 저장
+    function saveWebhook() {
+      const val = document.getElementById('webhookUrl').value.trim();
+      localStorage.setItem(WEBHOOK_KEY, val);
+      showToast('구글 시트 연동 주소가 저장되었습니다.');
+    }
+
+    // 구글 시트 누적 + 구글 드라이브 CSV 자동 백업 전송
+    async function sendToGoogleSheet() {
+      const url = document.getElementById('webhookUrl').value.trim() || localStorage.getItem(WEBHOOK_KEY);
+      if (!url) {
+        showToast('먼저 아래 칸에 구글 웹 앱 주소를 입력해 주세요.', true);
+        return;
+      }
+      localStorage.setItem(WEBHOOK_KEY, url);
+      const today = getLocalDateStr();
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ date: today, shift: currentShift, records: points })
+        });
+        showToast('☁️ 구글 시트·드라이브에 자동 저장되었습니다!');
+      } catch (e) {
+        showToast('전송 중 오류가 발생했습니다. 주소를 확인해 주세요.', true);
+      }
+    }
+
+    // 새 순찰 시작 (칩 등록과 구역 이름은 그대로 유지)
+    function resetPatrol() {
+      if (!confirm('순찰 체크 기록만 초기화할까요?\n(등록해 둔 NFC 칩과 수정한 구역 이름은 그대로 유지됩니다.)')) return;
+      points.forEach(p => { p.checked = false; p.time = ''; p.status = '정상'; p.note = ''; });
+      savePoints();
+      showToast('🔄 새 순찰이 준비되었습니다!');
+    }
+
+    // 화면 그리기
+    function render() {
+      const doneCount = points.filter(p => p.checked).length;
+      const pct = Math.round((doneCount / points.length) * 100);
+      document.getElementById('progressCount').textContent = `${doneCount} / ${points.length} 완료 (${pct}%)`;
+      document.getElementById('progressFill').style.width = pct + '%';
+
+      const filtered = points.filter(p => {
+        if (currentTab === 'ground') return p.zone === 'ground';
+        if (currentTab === 'basement') return p.zone === 'basement';
+        if (currentTab === 'pending') return !p.checked;
+        return true;
+      });
+
+      const listEl = document.getElementById('pointList');
+      listEl.innerHTML = filtered.map(p => `
+        <div class="card ${p.checked ? 'done' : ''} ${p.status === '이상발견' ? 'issue' : ''} ${pairTargetId === p.id ? 'selecting' : ''}" id="card-${p.id}">
+          <div class="card-top">
+            <div>
+              <div class="badge-row">
+                <span class="code-badge">${p.id}</span>
+                <span class="chip-badge ${p.nfcUid ? 'linked' : ''}">${p.nfcUid ? '📡 칩 등록됨' : '칩 미등록'}</span>
+              </div>
+              <div class="point-name-wrap">
+                <span class="point-name">${p.name}</span>
+                <button class="edit-btn" onclick="editPointName('${p.id}')" title="이름 수정">✏️</button>
+              </div>
+              <div class="time-label ${p.checked ? '' : 'pending'}">
+                ${p.checked ? `✔ 완료 시각: ${p.time}` : '대기 중'}
+              </div>
+            </div>
+            <button class="check-btn" onclick="handleCheckClick('${p.id}')">
+              ${isPairMode ? (pairTargetId === p.id ? '칩 대기' : '선택') : (p.checked ? '완료됨' : '체크')}
+            </button>
+          </div>
+          <div class="card-bottom">
+            <select class="status-select" onchange="updateStatus('${p.id}', this.value)">
+              <option value="정상" ${p.status === '정상' ? 'selected' : ''}>정상</option>
+              <option value="이상발견" ${p.status === '이상발견' ? 'selected' : ''}>⚠️ 이상발견</option>
+            </select>
+            <input type="text" class="note-input" value="${(p.note || '').replace(/"/g, '&quot;')}" placeholder="특이사항 메모 (선택)" oninput="updateNote('${p.id}', this.value)" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 초기 실행
+    setShift(currentShift);
+    document.getElementById('webhookUrl').value = localStorage.getItem(WEBHOOK_KEY) || '';
+    render();
+    checkUrlTagParam();
+  </script>
+</body>
+</html>
