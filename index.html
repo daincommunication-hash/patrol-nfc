@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>스마트 순찰 칩 태그 체크리스트</title>
+  <title>스마트 순찰 칩 태그 체크리스트 (27개소)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -19,7 +19,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "맑은 고딕", sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 14px 14px 90px; line-height: 1.45; }
-    .container { max-width: 600px; margin: 0 auto; }
+    .container { max-width: 620px; margin: 0 auto; }
 
     /* 상단 헤더 */
     .header { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
@@ -52,6 +52,12 @@
     .tab-btn { padding: 9px 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
     .tab-btn.active { background: #e2e8f0; color: #0f172a; border-color: #e2e8f0; }
 
+    /* 코스 안내 배너 */
+    .stage-banner { background: #172554; border-left: 4px solid #38bdf8; border-radius: 12px; padding: 10px 12px; margin: 4px 0 2px; }
+    .stage-banner.basement { background: #2e1065; border-left-color: #c084fc; }
+    .stage-title { font-size: 0.9rem; font-weight: 800; color: #fff; }
+    .stage-route { font-size: 0.78rem; color: #cbd5e1; margin-top: 3px; word-break: keep-all; }
+
     /* 순찰 구역 카드 */
     .point-list { display: flex; flex-direction: column; gap: 10px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; transition: all 0.2s; }
@@ -59,19 +65,25 @@
     .card.issue { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
     .card.selecting { border: 2px dashed var(--warning); background: #422006; }
 
-    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .badge-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
-    .code-badge { background: #0f172a; color: #93c5fd; font-size: 0.76rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card-info { flex: 1; min-width: 0; }
+    .badge-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .seq-badge { background: #0f172a; color: #93c5fd; font-size: 0.75rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
     .chip-badge { font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #334155; color: #cbd5e1; }
     .chip-badge.linked { background: #1e40af; color: #dbeafe; }
 
-    .point-name-wrap { display: flex; align-items: center; gap: 6px; }
-    .point-name { font-size: 1.02rem; font-weight: 800; color: #fff; }
+    /* 층수 강조 표시 */
+    .floor-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .floor-pill { background: #0284c7; color: #fff; font-size: 1.05rem; font-weight: 900; padding: 3px 10px; border-radius: 8px; letter-spacing: 0.2px; }
+    .floor-pill.basement { background: #7c3aed; }
+    .card.done .floor-pill { background: #059669; }
     .edit-btn { background: none; border: none; color: var(--muted); font-size: 0.9rem; cursor: pointer; padding: 2px 4px; }
-    .time-label { font-size: 0.82rem; color: #a7f3d0; font-weight: 700; margin-top: 4px; }
+
+    .guide-text { font-size: 0.88rem; color: #e2e8f0; margin-top: 6px; word-break: keep-all; }
+    .time-label { font-size: 0.82rem; color: #a7f3d0; font-weight: 700; margin-top: 5px; }
     .time-label.pending { color: var(--muted); font-weight: 500; }
 
-    .check-btn { min-width: 78px; padding: 10px 12px; border-radius: 10px; border: none; font-size: 0.9rem; font-weight: 800; cursor: pointer; background: #334155; color: #fff; }
+    .check-btn { min-width: 78px; padding: 11px 12px; border-radius: 10px; border: none; font-size: 0.9rem; font-weight: 800; cursor: pointer; background: #334155; color: #fff; }
     .card.done .check-btn { background: var(--success); color: #052e16; }
 
     .card-bottom { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 6px; align-items: center; }
@@ -125,7 +137,7 @@
         <button class="btn btn-pair" id="btnPairMode" onclick="togglePairMode()">🔧 칩 등록 모드</button>
       </div>
       <div class="nfc-status" id="nfcStatus">
-        대기 중: 안드로이드 크롬에서 [NFC 스캔 켜기]를 누르거나, 아래 구역 버튼을 직접 터치해 체크하세요.
+        대기 중: 안드로이드 크롬에서 [NFC 스캔 켜기]를 누르거나, 아래 층별 구역 버튼을 직접 터치해 체크하세요.
       </div>
     </div>
 
@@ -144,14 +156,14 @@
     <div class="footer-panel">
       <div class="action-row">
         <button class="btn btn-csv" onclick="downloadCsv()">📥 휴대폰 CSV 저장</button>
-        <button class="btn btn-sheet" onclick="sendToGoogleSheet()">☁️ 시트·드라이브 저장</button>
+        <button class="btn btn-sheet" onclick="sendToGoogleSheet()">☁️ 구글 시트 저장</button>
       </div>
       <div class="webhook-box">
         <input type="url" class="webhook-input" id="webhookUrl" placeholder="구글 앱스 스크립트 웹 앱 URL (https://script.google.com/...)" />
         <button class="btn-small" onclick="saveWebhook()">저장</button>
       </div>
       <div class="helper-text">
-        ※ [시트·드라이브 저장]을 누르면 구글 시트에 누적 기록되고, 구글 드라이브 '스마트순찰기록' 폴더에 CSV 파일이 자동 백업됩니다.
+        ※ [구글 시트 저장]을 누르면 층수·세부 위치·완료 시각이 구글 시트(구글 드라이브 자동 보관)에 누적 기록됩니다.
       </div>
       <button class="btn btn-reset" onclick="resetPatrol()">🔄 이번 순찰 완료 초기화 (새 순찰 시작)</button>
     </div>
@@ -160,22 +172,62 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'smart_patrol_points_v1';
+    const OLD_STORAGE_KEY = 'smart_patrol_points_v1';
+    const STORAGE_KEY = 'smart_patrol_points_v2_floors';
     const SHIFT_KEY = 'smart_patrol_shift_v1';
     const WEBHOOK_KEY = 'smart_patrol_webhook_v1';
 
-    // 기본 27개 순찰 구역 (지상 15곳 + 지하 12곳)
+    // 실제 27개 순찰 포인트 (지상층 코스 15곳 + 지하층 코스 12곳)
     function createDefaultPoints() {
-      const list = [];
-      for (let i = 1; i <= 15; i++) {
-        const code = 'G' + String(i).padStart(2, '0');
-        list.push({ id: code, zone: 'ground', name: `지상 순찰 구역 ${i}`, nfcUid: '', checked: false, time: '', status: '정상', note: '' });
-      }
-      for (let i = 1; i <= 12; i++) {
-        const code = 'B' + String(i).padStart(2, '0');
-        list.push({ id: code, zone: 'basement', name: `지하 순찰 구역 ${i}`, nfcUid: '', checked: false, time: '', status: '정상', note: '' });
-      }
-      return list;
+      const base = [
+        // 1단계: 지상층 순찰 코스 (순번 0~14)
+        { id: 'G01', seq: 0, zone: 'ground', floor: 'DESK (시작점)', guide: '팀장님이 찍어주시면 순찰 시작 시 본인 이름으로 태그' },
+        { id: 'G02', seq: 1, zone: 'ground', floor: '19F', guide: '비상구2 계단 · 화물 E/V로 17F 이동 후 계단으로 한 층 더 올라가서 태그' },
+        { id: 'G03', seq: 2, zone: 'ground', floor: '17F', guide: '비상구2 계단으로 이동, 화물 E/V 옆 (비상구 맞은편)' },
+        { id: 'G04', seq: 3, zone: 'ground', floor: '15F', guide: '비상구2 계단으로 이동, 화물 E/V 옆 (비상구 맞은편)' },
+        { id: 'G05', seq: 4, zone: 'ground', floor: '13F', guide: '비상구2 계단으로 이동, 화물 E/V 옆' },
+        { id: 'G06', seq: 5, zone: 'ground', floor: '11F', guide: '비상구2 계단으로 이동, 화물 E/V 옆' },
+        { id: 'G07', seq: 6, zone: 'ground', floor: '10F (1차)', guide: '비상구2 계단으로 이동, 화물 E/V 옆' },
+        { id: 'G08', seq: 7, zone: 'ground', floor: '7F', guide: '비상구2 계단으로 이동, 화물 E/V 옆' },
+        { id: 'G09', seq: 8, zone: 'ground', floor: '5F', guide: '비상구2 계단으로 이동, 화물 E/V 옆' },
+        { id: 'G10', seq: 9, zone: 'ground', floor: '3F', guide: '비상구2 계단으로 이동, 화물 E/V 옆' },
+        { id: 'G11', seq: 10, zone: 'ground', floor: 'B1F', guide: 'E/V로 이동 후 복도 들어서자마자 오른쪽' },
+        { id: 'G12', seq: 11, zone: 'ground', floor: '14F', guide: '화물 E/V 타고 14F 이동, 비상구1 계단으로 한 층 올라가서 있음' },
+        { id: 'G13', seq: 12, zone: 'ground', floor: '10F (2차)', guide: '14F에서 비상구1 계단으로 10F 이동, EPS실 앞에 위치' },
+        { id: 'G14', seq: 13, zone: 'ground', floor: 'B2F', guide: '그랜드 볼룸(화물 E/V) 왼쪽으로 나가 비밀의 문 들어가면 계단' },
+        { id: 'G15', seq: 14, zone: 'ground', floor: '1F (지상 마무리)', guide: '화물 E/V로 지상층 이동 후 외곽 밖 새장 모양 흰색 케이스 안' },
+
+        // 2단계: 지하층 순찰 코스 (순번 15~26)
+        { id: 'B01', seq: 15, zone: 'basement', floor: 'B1F (1차)', guide: '출근 시 들어가는 계단 내려와서 오른쪽/왼쪽 (현장 확인)' },
+        { id: 'B02', seq: 16, zone: 'basement', floor: 'B1F (2차)', guide: '센터장님 사무실 바라보고 왼쪽' },
+        { id: 'B03', seq: 17, zone: 'basement', floor: 'B2F', guide: 'B3 내려가는 길 숫자 F3 밑에 있음' },
+        { id: 'B04', seq: 18, zone: 'basement', floor: 'B3F (1차)', guide: 'B3 구역 안쪽 3-B 안쪽 부분' },
+        { id: 'B05', seq: 19, zone: 'basement', floor: 'B4F (1차)', guide: '4-A 구역 끝부분' },
+        { id: 'B06', seq: 20, zone: 'basement', floor: 'B4F (2차)', guide: '4-B 구역 끝부분 (내리막 시작점)' },
+        { id: 'B07', seq: 21, zone: 'basement', floor: 'B5F (1차)', guide: '5-A 구역 끝부분' },
+        { id: 'B08', seq: 22, zone: 'basement', floor: 'B5F (2차)', guide: '5-B 구역 끝부분 (내리막 시작점)' },
+        { id: 'B09', seq: 23, zone: 'basement', floor: 'B6F (1차)', guide: '6-A 구역 끝부분' },
+        { id: 'B10', seq: 24, zone: 'basement', floor: 'B6F (2차)', guide: '6-B 구역 끝부분 (내리막 시작점)' },
+        { id: 'B11', seq: 25, zone: 'basement', floor: 'B7F', guide: '7C 기둥 옆 (비상구 앞)' },
+        { id: 'B12', seq: 26, zone: 'basement', floor: 'B3F (2차/최종)', guide: 'B7F 태그 후 E/V 타고 B3F 올라와서 나가기 전 태그' }
+      ];
+
+      // 기존 버전에 등록해 둔 NFC 칩 번호가 있으면 자동 승계
+      let oldMap = {};
+      try {
+        const oldData = JSON.parse(localStorage.getItem(OLD_STORAGE_KEY) || '[]');
+        oldData.forEach(item => { if (item && item.id && item.nfcUid) oldMap[item.id] = item.nfcUid; });
+      } catch (e) {}
+
+      return base.map(p => ({
+        ...p,
+        name: `[${p.floor}] ${p.guide}`,
+        nfcUid: oldMap[p.id] || '',
+        checked: false,
+        time: '',
+        status: '정상',
+        note: ''
+      }));
     }
 
     let points = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || createDefaultPoints();
@@ -185,7 +237,14 @@
     let isPairMode = false;
     let pairTargetId = null;
 
-    // 한국 기준 오늘 날짜 (야간 근무 새벽 시간 날짜 밀림 방지)
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function getLocalDateStr() {
       const d = new Date();
       const y = d.getFullYear();
@@ -194,7 +253,6 @@
       return `${y}-${m}-${day}`;
     }
 
-    // 시계 업데이트
     function updateClock() {
       const now = new Date();
       const str = now.toLocaleString('ko-KR', {
@@ -206,13 +264,12 @@
     setInterval(updateClock, 1000);
     updateClock();
 
-    // 저장
     function savePoints() {
+      points.forEach(p => { p.name = `[${p.floor}] ${p.guide}`; });
       localStorage.setItem(STORAGE_KEY, JSON.stringify(points));
       render();
     }
 
-    // 알림음 및 진동
     function playBeep() {
       try {
         if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
@@ -229,7 +286,6 @@
       } catch (e) {}
     }
 
-    // 토스트 알림
     function showToast(msg, isError = false) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -240,7 +296,6 @@
       window.toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
     }
 
-    // 근무 조 선택
     function setShift(shift) {
       currentShift = shift;
       localStorage.setItem(SHIFT_KEY, shift);
@@ -248,7 +303,6 @@
       document.getElementById('shiftNight').classList.toggle('active', shift === '야간');
     }
 
-    // 탭 전환
     function setTab(tab, btn) {
       currentTab = tab;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -256,18 +310,16 @@
       render();
     }
 
-    // 현재 시각 문자열
     function getNowTime() {
       const d = new Date();
       return d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
     }
 
-    // 수동 체크 또는 칩 등록 대상 선택
     function handleCheckClick(id) {
       if (isPairMode) {
         pairTargetId = id;
         const target = points.find(p => p.id === id);
-        document.getElementById('nfcStatus').textContent = `🔧 [${target.name}] 선택됨! 이제 NFC 칩을 스마트폰 뒷면에 대주세요.`;
+        document.getElementById('nfcStatus').textContent = `🔧 [${target.floor}] 선택됨! 이제 NFC 칩을 스마트폰 뒷면에 대주세요.`;
         render();
         return;
       }
@@ -277,24 +329,25 @@
       p.time = p.checked ? getNowTime() : '';
       if (p.checked) {
         playBeep();
-        showToast(`✅ ${p.name} 순찰 완료 (${p.time})`);
+        showToast(`✅ ${p.floor} 순찰 완료 (${p.time})`);
       }
       savePoints();
     }
 
-    // 구역 이름 수정
-    function editPointName(id) {
+    // 층수 및 세부 위치 수정
+    function editPoint(id) {
       const p = points.find(x => x.id === id);
       if (!p) return;
-      const next = prompt(`구역 이름을 입력해 주세요 (코드: ${p.id})`, p.name);
-      if (next && next.trim()) {
-        p.name = next.trim();
-        savePoints();
-        showToast('구역 이름이 변경되었습니다.');
-      }
+      const nextFloor = prompt(`태그 층수를 입력해 주세요 (코드: ${p.id})`, p.floor);
+      if (nextFloor === null) return;
+      const nextGuide = prompt(`세부 위치·동선을 입력해 주세요 (${nextFloor || p.floor})`, p.guide);
+      if (nextGuide === null) return;
+      if (nextFloor.trim()) p.floor = nextFloor.trim();
+      if (nextGuide.trim()) p.guide = nextGuide.trim();
+      savePoints();
+      showToast('층수와 위치 안내가 수정되었습니다.');
     }
 
-    // 상태·메모 변경
     function updateStatus(id, val) {
       const p = points.find(x => x.id === id);
       if (p) { p.status = val; savePoints(); }
@@ -304,7 +357,6 @@
       if (p) { p.note = val; localStorage.setItem(STORAGE_KEY, JSON.stringify(points)); }
     }
 
-    // 칩 등록 모드 전환
     function togglePairMode() {
       isPairMode = !isPairMode;
       pairTargetId = null;
@@ -312,12 +364,11 @@
       btn.classList.toggle('active', isPairMode);
       btn.textContent = isPairMode ? '✅ 등록 모드 끄기' : '🔧 칩 등록 모드';
       document.getElementById('nfcStatus').textContent = isPairMode
-        ? '🔧 칩 등록 모드 ON: 아래에서 구역을 먼저 누른 뒤, [NFC 스캔 켜기] 상태에서 칩을 대면 자동 연결됩니다.'
+        ? '🔧 칩 등록 모드 ON: 아래에서 층을 먼저 누른 뒤, [NFC 스캔 켜기] 상태에서 칩을 대면 자동 연결됩니다.'
         : '일반 순찰 모드로 돌아왔습니다.';
       render();
     }
 
-    // Web NFC 스캔 시작
     async function startNfcScan() {
       if (!('NDEFReader' in window)) {
         document.getElementById('nfcStatus').textContent = '⚠️ 현재 브라우저에서는 직접 NFC 스캔이 지원되지 않습니다. 안드로이드 크롬(Chrome)에서 열어주시거나, 수동 버튼·링크 태그(?tag=G01)를 사용해 주세요.';
@@ -349,10 +400,9 @@
             }
           } catch (e) {}
 
-          // 1) 칩 등록 모드일 때
           if (isPairMode) {
             if (!pairTargetId) {
-              showToast('먼저 아래에서 등록할 구역을 선택해 주세요.', true);
+              showToast('먼저 아래에서 등록할 층을 선택해 주세요.', true);
               return;
             }
             if (!serial) {
@@ -364,25 +414,24 @@
             target.nfcUid = serial;
             playBeep();
             savePoints();
-            document.getElementById('nfcStatus').textContent = `✅ [${target.name}]에 칩(${serial})이 등록되었습니다! 다음 구역을 선택하거나 등록 모드를 꺼주세요.`;
-            showToast(`🔗 ${target.name} 칩 등록 완료!`);
+            document.getElementById('nfcStatus').textContent = `✅ [${target.floor}]에 칩(${serial})이 등록되었습니다! 다음 층을 선택하거나 등록 모드를 꺼주세요.`;
+            showToast(`🔗 ${target.floor} 칩 등록 완료!`);
             pairTargetId = null;
             return;
           }
 
-          // 2) 일반 순찰 모드일 때
           const matched = points.find(p => (serial && p.nfcUid === serial) || (textCode && p.id === textCode));
           if (matched) {
             matched.checked = true;
             matched.time = getNowTime();
             playBeep();
             savePoints();
-            document.getElementById('nfcStatus').textContent = `✅ 칩 인식 성공: [${matched.name}] (${matched.time})`;
-            showToast(`✅ ${matched.name} 칩 태그 완료!`);
+            document.getElementById('nfcStatus').textContent = `✅ 칩 인식 성공: [${matched.floor}] (${matched.time})`;
+            showToast(`✅ ${matched.floor} 칩 태그 완료!`);
             const cardEl = document.getElementById('card-' + matched.id);
             if (cardEl) cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
           } else {
-            document.getElementById('nfcStatus').textContent = `❓ 미등록 칩(${serial || '알 수 없음'})입니다. [칩 등록 모드]에서 구역과 연결해 주세요.`;
+            document.getElementById('nfcStatus').textContent = `❓ 미등록 칩(${serial || '알 수 없음'})입니다. [칩 등록 모드]에서 층과 연결해 주세요.`;
             showToast('미등록 칩입니다. 먼저 등록해 주세요.', true);
           }
         };
@@ -392,7 +441,6 @@
       }
     }
 
-    // URL 링크 태그 자동 체크 (?tag=G01)
     function checkUrlTagParam() {
       const params = new URLSearchParams(window.location.search);
       const tag = (params.get('tag') || '').toUpperCase();
@@ -403,18 +451,19 @@
         matched.time = getNowTime();
         playBeep();
         savePoints();
-        showToast(`✅ 링크 태그 자동 체크: ${matched.name}`);
+        showToast(`✅ 링크 태그 자동 체크: ${matched.floor}`);
         history.replaceState(null, '', window.location.pathname);
       }
     }
 
-    // 휴대폰 CSV 다운로드 (엑셀 한글 깨짐 방지 BOM 포함)
     function downloadCsv() {
       const today = getLocalDateStr();
-      let csv = '\uFEFF날짜,근무조,구역코드,구역명,순찰여부,완료시각,점검상태,특이사항\n';
+      let csv = '\uFEFF날짜,근무조,구역코드,태그층,세부위치,순찰여부,완료시각,점검상태,특이사항\n';
       points.forEach(p => {
+        const safeFloor = (p.floor || '').replace(/"/g, '""');
+        const safeGuide = (p.guide || '').replace(/"/g, '""');
         const safeNote = (p.note || '').replace(/"/g, '""');
-        csv += `${today},${currentShift},${p.id},"${p.name}",${p.checked ? '완료' : '미완료'},${p.time || '-'},${p.status},"${safeNote}"\n`;
+        csv += `${today},${currentShift},${p.id},"${safeFloor}","${safeGuide}",${p.checked ? '완료' : '미완료'},${p.time || '-'},${p.status},"${safeNote}"\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -426,14 +475,12 @@
       showToast('📥 휴대폰에 CSV 파일이 저장되었습니다!');
     }
 
-    // 구글 시트·드라이브 연동 URL 저장
     function saveWebhook() {
       const val = document.getElementById('webhookUrl').value.trim();
       localStorage.setItem(WEBHOOK_KEY, val);
       showToast('구글 시트 연동 주소가 저장되었습니다.');
     }
 
-    // 구글 시트 누적 + 구글 드라이브 CSV 자동 백업 전송
     async function sendToGoogleSheet() {
       const url = document.getElementById('webhookUrl').value.trim() || localStorage.getItem(WEBHOOK_KEY);
       if (!url) {
@@ -442,54 +489,45 @@
       }
       localStorage.setItem(WEBHOOK_KEY, url);
       const today = getLocalDateStr();
+      const payloadRecords = points.map(p => ({
+        ...p,
+        name: `[${p.floor}] ${p.guide}`
+      }));
       try {
         await fetch(url, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ date: today, shift: currentShift, records: points })
+          body: JSON.stringify({ date: today, shift: currentShift, records: payloadRecords })
         });
-        showToast('☁️ 구글 시트·드라이브에 자동 저장되었습니다!');
+        showToast('☁️ 구글 시트에 층수·기록이 자동 저장되었습니다!');
       } catch (e) {
         showToast('전송 중 오류가 발생했습니다. 주소를 확인해 주세요.', true);
       }
     }
 
-    // 새 순찰 시작 (칩 등록과 구역 이름은 그대로 유지)
     function resetPatrol() {
-      if (!confirm('순찰 체크 기록만 초기화할까요?\n(등록해 둔 NFC 칩과 수정한 구역 이름은 그대로 유지됩니다.)')) return;
+      if (!confirm('순찰 체크 기록만 초기화할까요?\n(등록해 둔 NFC 칩과 층수·위치 정보는 그대로 유지됩니다.)')) return;
       points.forEach(p => { p.checked = false; p.time = ''; p.status = '정상'; p.note = ''; });
       savePoints();
       showToast('🔄 새 순찰이 준비되었습니다!');
     }
 
-    // 화면 그리기
-    function render() {
-      const doneCount = points.filter(p => p.checked).length;
-      const pct = Math.round((doneCount / points.length) * 100);
-      document.getElementById('progressCount').textContent = `${doneCount} / ${points.length} 완료 (${pct}%)`;
-      document.getElementById('progressFill').style.width = pct + '%';
-
-      const filtered = points.filter(p => {
-        if (currentTab === 'ground') return p.zone === 'ground';
-        if (currentTab === 'basement') return p.zone === 'basement';
-        if (currentTab === 'pending') return !p.checked;
-        return true;
-      });
-
-      const listEl = document.getElementById('pointList');
-      listEl.innerHTML = filtered.map(p => `
+    function cardHtml(p) {
+      const isBase = p.zone === 'basement';
+      return `
         <div class="card ${p.checked ? 'done' : ''} ${p.status === '이상발견' ? 'issue' : ''} ${pairTargetId === p.id ? 'selecting' : ''}" id="card-${p.id}">
           <div class="card-top">
-            <div>
+            <div class="card-info">
               <div class="badge-row">
-                <span class="code-badge">${p.id}</span>
+                <span class="seq-badge">순번 ${p.seq} · ${p.id}</span>
                 <span class="chip-badge ${p.nfcUid ? 'linked' : ''}">${p.nfcUid ? '📡 칩 등록됨' : '칩 미등록'}</span>
               </div>
-              <div class="point-name-wrap">
-                <span class="point-name">${p.name}</span>
-                <button class="edit-btn" onclick="editPointName('${p.id}')" title="이름 수정">✏️</button>
+              <div class="floor-row">
+                <span class="floor-pill ${isBase ? 'basement' : ''}">${escapeHtml(p.floor)}</span>
+                <button class="edit-btn" onclick="editPoint('${p.id}')" title="층수·위치 수정">✏️</button>
               </div>
+              <div class="guide-text">${escapeHtml(p.guide)}</div>
               <div class="time-label ${p.checked ? '' : 'pending'}">
                 ${p.checked ? `✔ 완료 시각: ${p.time}` : '대기 중'}
               </div>
@@ -503,13 +541,51 @@
               <option value="정상" ${p.status === '정상' ? 'selected' : ''}>정상</option>
               <option value="이상발견" ${p.status === '이상발견' ? 'selected' : ''}>⚠️ 이상발견</option>
             </select>
-            <input type="text" class="note-input" value="${(p.note || '').replace(/"/g, '&quot;')}" placeholder="특이사항 메모 (선택)" oninput="updateNote('${p.id}', this.value)" />
+            <input type="text" class="note-input" value="${escapeHtml(p.note)}" placeholder="특이사항 메모 (선택)" oninput="updateNote('${p.id}', this.value)" />
           </div>
         </div>
-      `).join('');
+      `;
     }
 
-    // 초기 실행
+    function render() {
+      const doneCount = points.filter(p => p.checked).length;
+      const pct = Math.round((doneCount / points.length) * 100);
+      document.getElementById('progressCount').textContent = `${doneCount} / ${points.length} 완료 (${pct}%)`;
+      document.getElementById('progressFill').style.width = pct + '%';
+
+      const listEl = document.getElementById('pointList');
+      let html = '';
+
+      const groundList = points.filter(p => p.zone === 'ground' && (currentTab !== 'pending' || !p.checked));
+      const baseList = points.filter(p => p.zone === 'basement' && (currentTab !== 'pending' || !p.checked));
+
+      if ((currentTab === 'all' || currentTab === 'ground' || currentTab === 'pending') && groundList.length > 0) {
+        html += `
+          <div class="stage-banner">
+            <div class="stage-title">■ 1단계: 지상층 순찰 코스 (${groundList.length}곳)</div>
+            <div class="stage-route">동선: 데스크 ➔ 19F ➔ 17F ➔ 15F ➔ 13F ➔ 11F ➔ 10F ➔ 7F ➔ 5F ➔ 3F ➔ B1F ➔ 14F ➔ 10F ➔ B2F ➔ 1F</div>
+          </div>
+        `;
+        html += groundList.map(cardHtml).join('');
+      }
+
+      if ((currentTab === 'all' || currentTab === 'basement' || currentTab === 'pending') && baseList.length > 0) {
+        html += `
+          <div class="stage-banner basement">
+            <div class="stage-title">■ 2단계: 지하층 순찰 코스 (${baseList.length}곳)</div>
+            <div class="stage-route">동선: B1 ➔ B1 ➔ B2 ➔ B3 ➔ B4(2곳) ➔ B5(2곳) ➔ B6(2곳) ➔ B7 ➔ B3(최종)</div>
+          </div>
+        `;
+        html += baseList.map(cardHtml).join('');
+      }
+
+      if (!html) {
+        html = `<div class="card" style="text-align:center; padding:24px; color:#a7f3d0; font-weight:800;">🎉 모든 순찰 구역을 완료했습니다!</div>`;
+      }
+
+      listEl.innerHTML = html;
+    }
+
     setShift(currentShift);
     document.getElementById('webhookUrl').value = localStorage.getItem(WEBHOOK_KEY) || '';
     render();
